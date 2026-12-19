@@ -10,8 +10,9 @@ The project uses **EfficientNetB0** with a FastAPI backend and a web-based front
 ## Project Team
 
 **Group Members:**
-- Faizal Hassan
-- Marvi Qamar
+
+- **Faizal Hassan** — [GitHub Profile](https://github.com/faizzalhassan)
+- **Marvi Qamar** — [GitHub Profile](https://github.com/marviqamar)
 
 **Instructors:**
 - **AI Lab:** Sir Mubeen Channa
