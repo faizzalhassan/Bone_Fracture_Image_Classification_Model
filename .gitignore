@@ -1,0 +1,34 @@
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Datasets - do not upload
+dataset/
+dataset_clean/
+unseen data/
+
+# Temporary files
+*.log
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+
+# IDE
+.vscode/
+.idea/
+
+# Unused model weights
+models/mobilenetv2_clean.keras
+models/resnet50_clean.keras
+models/class_indices_clean.json
+models/class_indices_resnet50.json
