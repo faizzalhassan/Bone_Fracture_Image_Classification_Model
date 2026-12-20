@@ -1,4 +1,3 @@
-
 const API_URL = "http://127.0.0.1:8000/predict";
 
 // ---------- Limits ----------
@@ -20,11 +19,8 @@ const LOADING_MESSAGES = [
 
 // ---------- Icons ----------
 const ICON_ALERT = '<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>';
-
 const ICON_CHECK = '<path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"/><path d="m9 11 3 3L22 4"/>';
-
 const ICON_SCAN = '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/>';
-
 const ICON_REFRESH = '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>';
 
 // ---------- Elements ----------
@@ -41,6 +37,7 @@ const analyzeButton = $("analyzeButton");
 const buttonText = $("buttonText");
 const buttonIcon = $("buttonIcon");
 const removeButton = $("removeButton");
+const newImageButton = $("newImageButton");
 const statusMessage = $("statusMessage");
 
 const reveal = $("reveal");
@@ -103,7 +100,6 @@ function startLoadingMessages() {
         loadingText.style.animation = "";
 
         loadingText.textContent = LOADING_MESSAGES[i];
-
     }, 700);
 }
 
@@ -116,16 +112,10 @@ function setButtonMode(mode) {
     analyzed = mode === "again";
 
     analyzeButton.classList.toggle("again", analyzed);
-
-    buttonText.textContent = analyzed
-        ? "Analyze again"
-        : "Analyze image";
-
-    buttonIcon.innerHTML = analyzed
-        ? ICON_REFRESH
-        : ICON_SCAN;
-
+    buttonText.textContent = analyzed ? "Analyze again" : "Analyze image";
+    buttonIcon.innerHTML = analyzed ? ICON_REFRESH : ICON_SCAN;
     analyzeButton.disabled = !selectedFile;
+    newImageButton.hidden = !analyzed;
 }
 
 function setLoading(isLoading) {
@@ -133,9 +123,8 @@ function setLoading(isLoading) {
 
     analyzeButton.disabled = isLoading;
     analyzeButton.classList.toggle("loading", isLoading);
-
     removeButton.disabled = isLoading;
-
+    newImageButton.disabled = isLoading;
     imageWrap.classList.toggle("scanning", isLoading);
 
     if (isLoading) {
@@ -160,34 +149,21 @@ function getExtension(name) {
 function readHeader(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
-
         reader.onload = () => resolve(new Uint8Array(reader.result));
         reader.onerror = () => reject(reader.error);
-
         reader.readAsArrayBuffer(file.slice(0, 12));
     });
 }
 
 function detectFormat(bytes) {
-    if (
-        bytes.length >= 3 &&
-        bytes[0] === 0xff &&
-        bytes[1] === 0xd8 &&
-        bytes[2] === 0xff
-    ) {
+    if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
         return "jpeg";
     }
 
     if (
         bytes.length >= 8 &&
-        bytes[0] === 0x89 &&
-        bytes[1] === 0x50 &&
-        bytes[2] === 0x4e &&
-        bytes[3] === 0x47 &&
-        bytes[4] === 0x0d &&
-        bytes[5] === 0x0a &&
-        bytes[6] === 0x1a &&
-        bytes[7] === 0x0a
+        bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+        bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
     ) {
         return "png";
     }
@@ -198,14 +174,8 @@ function detectFormat(bytes) {
 function loadImageSize(url) {
     return new Promise((resolve, reject) => {
         const img = new Image();
-
-        img.onload = () => resolve({
-            width: img.naturalWidth,
-            height: img.naturalHeight
-        });
-
+        img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
         img.onerror = () => reject(new Error("decode"));
-
         img.src = url;
     });
 }
@@ -213,9 +183,7 @@ function loadImageSize(url) {
 async function validateFile(file, url) {
 
     if (!file || typeof file.size !== "number") {
-        return {
-            error: "That doesn't look like a file. Please choose an image from your device."
-        };
+        return { error: "That doesn't look like a file. Please choose an image from your device." };
     }
 
     const ext = getExtension(file.name);
@@ -229,21 +197,15 @@ async function validateFile(file, url) {
     }
 
     if (file.type && !["image/jpeg", "image/png"].includes(file.type)) {
-        return {
-            error: "This file isn't a JPG or PNG image. Please choose a different file."
-        };
+        return { error: "This file isn't a JPG or PNG image. Please choose a different file." };
     }
 
     if (file.size === 0) {
-        return {
-            error: "This file is empty. Please choose a different image."
-        };
+        return { error: "This file is empty. Please choose a different image." };
     }
 
     if (file.size > MAX_SIZE_BYTES) {
-        return {
-            error: `This image is ${formatSize(file.size)}. Please choose one under 10 MB.`
-        };
+        return { error: `This image is ${formatSize(file.size)}. Please choose one under 10 MB.` };
     }
 
     let header;
@@ -251,15 +213,11 @@ async function validateFile(file, url) {
     try {
         header = await readHeader(file);
     } catch {
-        return {
-            error: "We couldn't read this file. Please try again."
-        };
+        return { error: "We couldn't read this file. Please try again." };
     }
 
     if (!detectFormat(header)) {
-        return {
-            error: "This file isn't a real JPG or PNG image. Please choose another file."
-        };
+        return { error: "This file isn't a real JPG or PNG image. Please choose another file." };
     }
 
     let size;
@@ -267,15 +225,11 @@ async function validateFile(file, url) {
     try {
         size = await loadImageSize(url);
     } catch {
-        return {
-            error: "This image looks damaged and can't be opened."
-        };
+        return { error: "This image looks damaged and can't be opened." };
     }
 
     if (size.width < MIN_DIMENSION || size.height < MIN_DIMENSION) {
-        return {
-            error: `This image is too small (${size.width} × ${size.height}px).`
-        };
+        return { error: `This image is too small (${size.width} × ${size.height}px).` };
     }
 
     return { size };
@@ -298,9 +252,7 @@ async function handleFile(file) {
     try {
         outcome = await validateFile(file, url);
     } catch {
-        outcome = {
-            error: "Something went wrong while checking this file."
-        };
+        outcome = { error: "Something went wrong while checking this file." };
     }
 
     if (token !== selectionToken) {
@@ -344,12 +296,7 @@ function handleFileList(files) {
 
     if (files.length > 1) {
         fileInput.value = "";
-
-        setStatus(
-            `You selected ${files.length} files. Please choose one image at a time.`,
-            true
-        );
-
+        setStatus(`You selected ${files.length} files. Please choose one image at a time.`, true);
         return;
     }
 
@@ -381,10 +328,7 @@ dropArea.addEventListener("keydown", e => {
 
     window.addEventListener(evt, e => {
 
-        if (
-            e.dataTransfer &&
-            Array.from(e.dataTransfer.types || []).includes("Files")
-        ) {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files")) {
             e.preventDefault();
         }
 
@@ -447,18 +391,12 @@ uploadPanel.addEventListener("drop", e => {
     });
 
     if (hasFolder) {
-        setStatus(
-            "Folders can't be uploaded. Please choose a single image file.",
-            true
-        );
+        setStatus("Folders can't be uploaded. Please choose a single image file.", true);
         return;
     }
 
     if (!dt.files || dt.files.length === 0) {
-        setStatus(
-            "That isn't a file from your device. Save the image first.",
-            true
-        );
+        setStatus("That isn't a file from your device. Save the image first.", true);
         return;
     }
 
@@ -468,6 +406,13 @@ uploadPanel.addEventListener("drop", e => {
 
 // ---------- Reset ----------
 removeButton.addEventListener("click", resetSelection);
+
+// Clear the image and result, then open the file picker right away.
+newImageButton.addEventListener("click", () => {
+    if (busy) return;
+    resetSelection();
+    fileInput.click();
+});
 
 function resetSelection() {
 
@@ -501,25 +446,17 @@ function resetSelection() {
 // ---------- Analyze ----------
 function messageForStatus(status) {
 
-    if (status === 413) {
-        return "This image is too large for the server.";
-    }
+    if (status === 413) return "This image is too large for the server.";
 
     if ([400, 415, 422].includes(status)) {
         return "We couldn't read this image. Please try another X-ray image.";
     }
 
-    if (status === 429) {
-        return "Too many requests. Please wait a moment.";
-    }
+    if (status === 429) return "Too many requests. Please wait a moment.";
 
-    if (status >= 500) {
-        return "Something went wrong on our side. Please try again.";
-    }
+    if (status >= 500) return "Something went wrong on our side. Please try again.";
 
-    if (status === 404) {
-        return "The analysis service wasn't found.";
-    }
+    if (status === 404) return "The analysis service wasn't found.";
 
     return "The analysis failed. Please try again.";
 }
@@ -541,10 +478,7 @@ analyzeButton.addEventListener("click", async () => {
     }
 
     if (!navigator.onLine) {
-        setStatus(
-            "You appear to be offline. Check your internet connection.",
-            true
-        );
+        setStatus("You appear to be offline. Check your internet connection.", true);
         return;
     }
 
@@ -555,10 +489,7 @@ analyzeButton.addEventListener("click", async () => {
 
     const controller = new AbortController();
 
-    const timeout = setTimeout(
-        () => controller.abort(),
-        REQUEST_TIMEOUT_MS
-    );
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
     const token = selectionToken;
 
@@ -594,9 +525,7 @@ analyzeButton.addEventListener("click", async () => {
         }
 
         if (!isValidResult(data)) {
-            throw new ApiError(
-                "We got an unexpected answer from the server."
-            );
+            throw new ApiError("We got an unexpected answer from the server.");
         }
 
         if (token !== selectionToken) return;
@@ -641,19 +570,13 @@ analyzeButton.addEventListener("click", async () => {
 // ---------- Validate API Result ----------
 function isValidResult(data) {
 
-    if (!data || typeof data !== "object") {
-        return false;
-    }
+    if (!data || typeof data !== "object") return false;
 
-    if (typeof data.predicted_class !== "string") {
-        return false;
-    }
+    if (typeof data.predicted_class !== "string") return false;
 
     const confidence = Number(data.confidence);
 
-    if (!Number.isFinite(confidence) || confidence < 0 || confidence > 100) {
-        return false;
-    }
+    if (!Number.isFinite(confidence) || confidence < 0 || confidence > 100) return false;
 
     const label = data.predicted_class.trim().toLowerCase();
 
@@ -667,11 +590,7 @@ function countUp(el, target, duration = 1400, decimals = 1, delay = 300) {
 
     function tick(now) {
 
-        const t = Math.min(
-            Math.max((now - begin) / duration, 0),
-            1
-        );
-
+        const t = Math.min(Math.max((now - begin) / duration, 0), 1);
         const eased = 1 - Math.pow(1 - t, 3);
 
         el.textContent = (target * eased).toFixed(decimals) + "%";
@@ -687,36 +606,24 @@ function countUp(el, target, duration = 1400, decimals = 1, delay = 300) {
 
 function confidenceLabel(c) {
 
-    if (c >= HIGH_CONFIDENCE) {
-        return "Very sure";
-    }
+    if (c >= HIGH_CONFIDENCE) return "Very sure";
 
-    if (c >= LOW_CONFIDENCE) {
-        return "Fairly sure";
-    }
+    if (c >= LOW_CONFIDENCE) return "Fairly sure";
 
     return "Not very sure";
 }
 
 function displayResult(data) {
 
-    const isFractured =
-        data.predicted_class.trim().toLowerCase() === "fractured";
+    const isFractured = data.predicted_class.trim().toLowerCase() === "fractured";
 
-    const confidence = Math.min(
-        100,
-        Math.max(0, Number(data.confidence))
-    );
+    const confidence = Math.min(100, Math.max(0, Number(data.confidence)));
 
     resultContent.classList.toggle("fractured", isFractured);
 
-    $("classIcon").innerHTML = isFractured
-        ? ICON_ALERT
-        : ICON_CHECK;
+    $("classIcon").innerHTML = isFractured ? ICON_ALERT : ICON_CHECK;
 
-    $("verdictTitle").textContent = isFractured
-        ? "Fractured"
-        : "Not fractured";
+    $("verdictTitle").textContent = isFractured ? "Fractured" : "Not fractured";
 
     $("confLabel").textContent = confidenceLabel(confidence);
 
@@ -727,116 +634,13 @@ function displayResult(data) {
     ring.style.strokeDashoffset = RING_LENGTH;
 
     requestAnimationFrame(() => requestAnimationFrame(() => {
-
-        ring.style.strokeDashoffset =
-            RING_LENGTH * (1 - confidence / 100);
-
+        ring.style.strokeDashoffset = RING_LENGTH * (1 - confidence / 100);
     }));
 
     countUp($("confidence"), confidence, 1400, 0);
 
     setTimeout(() => {
-        resultContent.scrollIntoView({
-            behavior: "smooth",
-            block: "nearest"
-        });
+        resultContent.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }, 400);
 
 }
-
-// ---------- Theme ----------
-const themeToggle = $("themeToggle");
-const rootEl = document.documentElement;
-const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
-
-function currentTheme() {
-    return rootEl.dataset.theme === "dark" ? "dark" : "light";
-}
-
-function paintTheme(theme) {
-
-    rootEl.dataset.theme = theme;
-
-    themeToggle.setAttribute(
-        "aria-checked",
-        String(theme === "dark")
-    );
-
-    themeToggle.setAttribute(
-        "aria-label",
-        theme === "dark"
-            ? "Switch to light mode"
-            : "Switch to dark mode"
-    );
-
-}
-
-paintTheme(currentTheme());
-
-themeToggle.addEventListener("click", () => {
-
-    const next = currentTheme() === "dark"
-        ? "light"
-        : "dark";
-
-    try {
-        localStorage.setItem("theme", next);
-    } catch {}
-
-    if (!document.startViewTransition || reduceMotion.matches) {
-
-        rootEl.classList.add("theme-anim");
-
-        paintTheme(next);
-
-        setTimeout(() => {
-            rootEl.classList.remove("theme-anim");
-        }, 500);
-
-        return;
-    }
-
-    const rect = themeToggle.getBoundingClientRect();
-
-    const x = rect.left + rect.width / 2;
-    const y = rect.top + rect.height / 2;
-
-    const radius = Math.hypot(
-        Math.max(x, innerWidth - x),
-        Math.max(y, innerHeight - y)
-    );
-
-    const transition = document.startViewTransition(
-        () => paintTheme(next)
-    );
-
-    transition.ready.then(() => {
-
-        rootEl.animate(
-            {
-                clipPath: [
-                    `circle(0px at ${x}px ${y}px)`,
-                    `circle(${radius}px at ${x}px ${y}px)`
-                ]
-            },
-            {
-                duration: 750,
-                easing: "cubic-bezier(.2, .7, .2, 1)",
-                pseudoElement: "::view-transition-new(root)"
-            }
-        );
-
-    }).catch(() => {});
-
-});
-
-// Follow system theme until user selects a preference.
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", e => {
-
-    try {
-        if (localStorage.getItem("theme")) return;
-    } catch {}
-
-    paintTheme(e.matches ? "dark" : "light");
-
-});
